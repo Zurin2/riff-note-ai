@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const CATEGORY_STYLES = {
   work: 'bg-blue-50 text-blue-700',
@@ -45,8 +45,17 @@ function Pill({ value, onChange, options, className }) {
 
 export default function TaskRow({ task, onToggle, onRemove, onEdit }) {
   const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [draft, setDraft] = useState({ title: '', priority: 'normal', category: 'other' });
   const [busy, setBusy] = useState(false);
+
+  // The delete confirm disarms itself so a half-finished delete never sticks
+  // around and surprises the next click.
+  useEffect(() => {
+    if (!confirming) return;
+    const timer = setTimeout(() => setConfirming(false), 4000);
+    return () => clearTimeout(timer);
+  }, [confirming]);
 
   const startEditing = () => {
     setDraft({ title: task.title, priority: task.priority, category: task.category });
@@ -174,16 +183,40 @@ export default function TaskRow({ task, onToggle, onRemove, onEdit }) {
             <path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
-        <button
-          type="button"
-          aria-label={`Remove: ${task.title}`}
-          onClick={() => onRemove(task.id)}
-          className="w-6 h-6 rounded-full grid place-items-center text-muted-foreground/70 transition-colors duration-150 ease-out hover:text-[hsl(6_62%_48%)] hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-        >
-          <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d="M18 6 6 18M6 6l12 12" strokeLinecap="round" />
-          </svg>
-        </button>
+        {confirming ? (
+          <>
+            <span className="text-[10px] font-medium text-muted-foreground">Delete?</span>
+            <button
+              type="button"
+              aria-label={`Confirm delete: ${task.title}`}
+              onClick={() => onRemove(task.id)}
+              className="h-6 px-2 rounded-full grid place-items-center text-[10px] font-semibold uppercase tracking-[0.08em] bg-[hsl(6_62%_48%)] text-white transition-opacity duration-150 ease-out hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              Delete
+            </button>
+            <button
+              type="button"
+              aria-label={`Cancel delete: ${task.title}`}
+              onClick={() => setConfirming(false)}
+              className="w-6 h-6 rounded-full grid place-items-center text-muted-foreground/70 transition-colors duration-150 ease-out hover:text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" strokeLinecap="round" />
+              </svg>
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            aria-label={`Remove: ${task.title}`}
+            onClick={() => setConfirming(true)}
+            className="w-6 h-6 rounded-full grid place-items-center text-muted-foreground/70 transition-colors duration-150 ease-out hover:text-[hsl(6_62%_48%)] hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" strokeLinecap="round" />
+            </svg>
+          </button>
+        )}
       </div>
     </div>
   );
